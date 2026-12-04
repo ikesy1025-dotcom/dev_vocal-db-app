@@ -33,7 +33,7 @@ body {
 
 /* メイン数値 */
 .meter-main { text-align: center; margin: 4px 0 10px; } /*db等のメーター枠の文字位置、余白設定　*/
-.db-row { display: flex; justify-content: center; align-items: baseline; gap: 6px; /*db値の位置設定　数値と単位をブロックの中央に*/
+.db-row { display: flex; justify-content: center; align-items: baseline; gap: 6px; }/*db値の位置設定　数値と単位をブロックの中央に*/
 .db-num {
   font-size: 4.4rem; font-weight: 800; line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -181,4 +181,3 @@ button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込�
 .setting-head strong { color: #e2e8f0; }
 input[type="range"] { width: 100%; accent-color: #a855f7; } /*range部分の設定*/
 .error { color: #f87171; font-size: 0.78rem; margin-top: 8px; text-align: center; }
-}
