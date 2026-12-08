@@ -1,5 +1,3 @@
-
-//波形・1曲全体グラフ描画
 export class VocalGraph {
   constructor(canvas, labelEl) {
     this.canvas = canvas;
@@ -8,16 +6,32 @@ export class VocalGraph {
     this.mode = "live"; // "live" | "full"
     this.targetDb = 78;
     this.liveHistory = new Array(120).fill(35);
-    this.sessionLog = [];
+    this.sessionLog = new Array();
+    this.lastWidth = 0;
+    this.lastHeight = 0;
 
     window.addEventListener("resize", () => this.resize());
     this.resize();
   }
 
   resize() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.canvas.width = rect.width * window.devicePixelRatio;
-    this.canvas.height = rect.height * window.devicePixelRatio;
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+
+    const rect = parent.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextWidth = Math.round(rect.width * dpr);
+    const nextHeight = Math.round(rect.height * dpr);
+
+    // iOS Safariのスクロールや再描画による無限リサイズを防止
+    if (nextWidth === 0 || (nextWidth === this.lastWidth && nextHeight === this.lastHeight)) {
+      return;
+    }
+
+    this.lastWidth = nextWidth;
+    this.lastHeight = nextHeight;
+    this.canvas.width = nextWidth;
+    this.canvas.height = nextHeight;
     this.draw();
   }
 
@@ -41,9 +55,9 @@ export class VocalGraph {
     this.liveHistory.shift();
   }
 
-  pushSessionPoint(sec, db) {
+  pushSessionPoint(sec, db, note = "") {
     if (this.sessionLog.length < 6000) {
-      this.sessionLog.push({ sec, db });
+      this.sessionLog.push({ sec, db, note });
     }
     if (this.mode === "full") {
       this.labelEl.textContent = `1曲全体の推移（経過: ${sec.toFixed(0)}秒）`;
@@ -52,14 +66,17 @@ export class VocalGraph {
 
   reset() {
     this.liveHistory = new Array(120).fill(35);
-    this.sessionLog = [];
+    this.sessionLog = new Array();
     this.draw();
   }
 
   draw() {
     const w = this.canvas.width;
     const h = this.canvas.height;
+    if (w === 0 || h === 0) return;
+
     const ctx = this.ctx;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.clearRect(0, 0, w, h);
 
     const minScale = 35;
@@ -72,20 +89,20 @@ export class VocalGraph {
     // 目標ライン（ピンク破線）
     const ty = toY(this.targetDb);
     ctx.strokeStyle = "rgba(236, 72, 153, 0.75)";
-    ctx.lineWidth = 2 * window.devicePixelRatio;
-    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 2 * dpr;
+    ctx.setLineDash(new Array(6, 6));
     ctx.beginPath();
     ctx.moveTo(0, ty);
     ctx.lineTo(w, ty);
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(new Array());
 
     const series =
       this.mode === "live"
         ? this.liveHistory
         : this.sessionLog.length > 1
         ? this.sessionLog.map((d) => d.db)
-        :[35, 35] ; //[35, 35]が必要かも
+        : new Array(35, 35);
 
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(
@@ -113,7 +130,7 @@ export class VocalGraph {
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = this.mode === "live" ? "#a855f7" : "#38bdf8";
-    ctx.lineWidth = 2.2 * window.devicePixelRatio;
+    ctx.lineWidth = 2.2 * dpr;
     ctx.stroke();
   }
 }

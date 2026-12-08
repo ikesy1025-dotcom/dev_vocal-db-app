@@ -1,109 +1,159 @@
-<!--画面構造-->
-
-
-<!--idはjavascript側で動かす用のクラス名-->
-<!--classはcss側の描画設定用クラス名-->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" /> <!--画面拡大縮小の禁止-->
-  <meta name="apple-mobile-web-app-capable" content="yes" /> <!--アドレスバーを隠す　(非推奨)-->
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /> <!--iOSホーム画面でのアプリアイコンの内ステータスバーを半透明化-->
-  <meta name="apple-mobile-web-app-title" content="ボーカルdB" /> <!--アプリ化の際の名前-->
-  <title>ボーカル声量メーター（伴奏・グラフ・CSV履歴対応）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ボーカルdB" />
+  <title>ボーカル声量＆音域メーター</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="card"> <!--枠作成-->
-    <div class="header"> 
-      <div class="title">VOCAL VOLUME METER</div>
-      <div class="badge">伴奏・グラフ・CSV</div>
+  <div class="card">
+    <div class="header">
+      <div class="title">VOCAL VOLUME & PITCH</div>
+      <div class="badge" id="modeBadge">シンプル測定</div>
     </div>
 
+    <!-- モード切り替えタブ -->
+    <div class="mode-switcher">
+      <button class="mode-btn active" id="btnModeSimple">シンプル測定</button>
+      <button class="mode-btn" id="btnModeFull">フル機能（伴奏・履歴）</button>
+    </div>
+
+    <!-- メインのdB数値（共通） -->
     <div class="meter-main">
       <div class="db-row">
         <div class="db-num" id="dbValue">--</div>
         <div class="db-unit">dB</div>
       </div>
-      <div class="vocal-stage" id="stageText">測定スタートを押して歌い始めましょう</div>
-    </div>
+      <div class="vocal-stage" id="stageText">スタートを押して声を出してください</div>
 
-    <!-- グラフ切り替え -->
-    <div class="graph-tabs">
-      <button class="tab-btn active" id="tabLive">リアルタイム波形</button>
-      <button class="tab-btn" id="tabFull">1曲全体グラフ</button>
-    </div>
-
-    <div class="graph-wrap">
-      <div class="graph-label" id="graphLabel">直近の声量の波（ピンク線＝目標）</div>
-      <canvas id="waveCanvas"></canvas> <!--波をリアルタイムに描写-->
-    </div>
-
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-label">最大声量</div>
-        <div class="stat-val" id="maxDb">--</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">歌唱平均</div>
-        <div class="stat-val" id="avgDb">--</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">抑揚幅(差)</div>
-        <div class="stat-val" id="rangeDb">--</div>
+      <!-- リアルタイム音程＆音域パネル（共通） -->
+      <div class="pitch-panel">
+        <div class="pitch-box">
+          <span class="pitch-label">現在の音程</span>
+          <strong class="pitch-now" id="pitchNow">--</strong>
+          <span class="pitch-hz" id="pitchHz">-- Hz</span>
+        </div>
+        <div class="pitch-box">
+          <span class="pitch-label">今回の音域（最低〜最高）</span>
+          <strong class="pitch-range" id="pitchRange">-- 〜 --</strong>
+          <span class="pitch-hz" id="pitchSpan">音域幅: --</span>
+        </div>
       </div>
     </div>
 
+    <!-- 【シンプルモード専用】横ゲージ＆最大声量 -->
+    <div id="simpleView">
+      <div class="gauge-area">
+        <div class="gauge-wrap">
+          <div class="gauge-bar" id="gaugeBar"></div>
+          <div class="target-marker" id="targetMarker"></div>
+        </div>
+        <div class="gauge-scale">
+          <span>35</span>
+          <span>55</span>
+          <span>75</span>
+          <span>95+ dB</span>
+        </div>
+      </div>
+
+      <div class="peak-box">
+        <span>今回の最大声量</span>
+        <strong id="simpleMaxDb">--</strong>
+      </div>
+    </div>
+
+    <!-- 【フル機能モード専用】グラフ＆3指標スタッツ -->
+    <div id="fullViewTop" class="hidden">
+      <div class="graph-tabs">
+        <button class="tab-btn active" id="tabLive">リアルタイム波形</button>
+        <button class="tab-btn" id="tabFull">1曲全体グラフ</button>
+      </div>
+
+      <div class="graph-wrap">
+        <div class="graph-label" id="graphLabel">直近の声量の波（ピンク線＝目標）</div>
+        <canvas id="waveCanvas"></canvas>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">最大声量</div>
+          <div class="stat-val" id="maxDb">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">歌唱平均</div>
+          <div class="stat-val" id="avgDb">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">抑揚幅(差)</div>
+          <div class="stat-val" id="rangeDb">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作ボタン（共通） -->
     <div class="controls">
       <button id="toggleBtn" class="btn-primary">測定スタート</button>
       <button id="resetBtn" class="btn-reset">リセット</button>
     </div>
 
-    <!-- 伴奏プレイヤー -->
-    <div class="player-box">
-      <div class="player-head">
-        <div class="player-title">🎵 伴奏（カラオケ音源）</div>
-        <label class="file-label" for="audioFile">曲を選ぶ</label><!--ボタンを独自にデザインする-->
-        <input type="file" id="audioFile" accept="audio/*" /><!--ファイル選択呼び出し-->
+    <!-- 【フル機能モード専用】伴奏プレイヤー＆履歴・CSV -->
+    <div id="fullViewBottom" class="hidden">
+      <div class="player-box">
+        <div class="player-head">
+          <div class="player-title">🎵 伴奏（カラオケ音源）</div>
+          <label class="file-label" for="audioFile">ファイルから曲を選ぶ</label>
+          <input type="file" id="audioFile" accept=".mp3,.m4a,.wav,.aac,.flac,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav" />
+        </div>
+        <div class="track-name" id="trackName">音源未選択（MP3 / M4A / WAV対応）</div>
+        <div class="player-controls">
+          <button id="playPauseBtn" class="btn-play" disabled>再生</button>
+          <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" disabled />
+          <div class="time-text" id="timeDisplay">0:00</div>
+        </div>
+        <div class="vol-row">
+          <span>伴奏音量</span>
+          <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="0.7" />
+        </div>
+        <div class="player-note">
+          <strong>【iPhoneでの曲の選び方・仕様】</strong><br>
+          ・iOSの仕様上、ミュージック(iTunes)アプリ内の曲は直接選択できません。<br>
+          ・「ファイル」アプリ（iCloud Drive等）に保存した音楽ファイルを選択してください。<br>
+          ・ミュージックアプリの曲を流したい場合は、別アプリで再生したまま上の「測定スタート」を押してください（イヤホン推奨）。
+        </div>
+        <audio id="bgmAudio" playsinline></audio>
       </div>
-      <div class="track-name" id="trackName">音源未選択（MP3 / M4A / WAV対応）</div>
-      <div class="player-controls">
-        <button id="playPauseBtn" class="btn-play" disabled>再生</button>
-        <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" disabled /> <!--音量調整用のドラッグ操作ui 初期は操作無効化(disabled)-->
-        <div class="time-text" id="timeDisplay">0:00</div>
+
+      <div class="history-box">
+        <div class="history-head">
+          <div class="history-title">📊 練習履歴・CSV出力</div>
+        </div>
+        <div class="save-row">
+          <input type="text" id="songTitleInput" class="song-input" placeholder="曲名・メモを入力（任意）" />
+          <button id="saveHistoryBtn" class="btn-save">記録を保存</button>
+        </div>
+        <div class="csv-actions">
+          <button id="exportSummaryCsv" class="btn-csv">📥 履歴一覧CSV出力</button>
+          <button id="exportDetailCsv" class="btn-csv">📈 今回の推移CSV出力</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
       </div>
-      <div class="vol-row"> <!--スライダーを一行にする-->
-        <span>伴奏音量</span> <!--ラベルテキスト-->
-        <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="0.7" />
-      </div><!-- 5%ずつ音量は変化。初期値は70%-->
-      <audio id="bgmAudio" playsinline></audio><!--JavaScriptで実際に音声再生を呼び出-->
     </div>
 
-    <!-- 履歴・CSV保存 -->
-    <div class="history-box">
-      <div class="history-head">
-        <div class="history-title">📊 練習履歴・CSV出力</div>
-      </div>
-      <div class="save-row">
-        <input type="text" id="songTitleInput" class="song-input" placeholder="曲名・メモを入力（任意）" /> <!--placeholderはテキスト内のガイド文-->
-        <button id="saveHistoryBtn" class="btn-save">記録を保存</button>
-      </div>
-      <div class="csv-actions">
-        <button id="exportSummaryCsv" class="btn-csv">📥 履歴一覧CSV出力</button>
-        <button id="exportDetailCsv" class="btn-csv">📈 今回の推移CSV出力</button>
-      </div>
-      <div class="history-list" id="historyList"></div>
-    </div>
-
-    <!-- 設定 -->
+    <!-- 設定スライダー（共通） -->
     <div class="settings">
       <div class="setting-row">
         <div class="setting-head">
-          <span>サビ目標ライン</span>
-          <strong><span id="targetVal">78</span> dB</strong> <!--strongは太字-->
+          <span>目標ライン</span>
+          <strong><span id="targetVal">78</span> dB</strong>
         </div>
-        <input type="range" id="targetSlider" min="60" max="95" value="78" />
+        <input type="range" id="targetSlider" min="55" max="95" value="78" />
       </div>
 
       <div class="setting-row">
@@ -116,8 +166,9 @@
     </div>
 
     <div class="error" id="errMsg"></div>
-  </div><!--何かエラーがあればここで表示-->
+  </div>
 
-  <script type="module" src="js/main.js"></script><!--module 指定でHTMLの解析が終わってからスクリプトが実行される-->
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
+

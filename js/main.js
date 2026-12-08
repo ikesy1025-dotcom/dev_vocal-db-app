@@ -1,17 +1,23 @@
-//全体の司令塔・イベント連携
-
-//各jsファイルの読み込み
 import { AudioMeter } from "./audioMeter.js";
 import { VocalGraph } from "./graph.js";
 import { initBgmPlayer } from "./bgmPlayer.js";
 import { HistoryManager } from "./storageCsv.js";
 
-// DOM取得
+// モード切り替え要素
+const btnModeSimple = document.getElementById("btnModeSimple");
+const btnModeFull = document.getElementById("btnModeFull");
+const modeBadge = document.getElementById("modeBadge");
+const simpleView = document.getElementById("simpleView");
+const fullViewTop = document.getElementById("fullViewTop");
+const fullViewBottom = document.getElementById("fullViewBottom");
+
+// 共通DOM
 const dbEl = document.getElementById("dbValue");
 const stageEl = document.getElementById("stageText");
-const maxEl = document.getElementById("maxDb");
-const avgEl = document.getElementById("avgDb");
-const rangeEl = document.getElementById("rangeDb");
+const pitchNowEl = document.getElementById("pitchNow");
+const pitchHzEl = document.getElementById("pitchHz");
+const pitchRangeEl = document.getElementById("pitchRange");
+const pitchSpanEl = document.getElementById("pitchSpan");
 const toggleBtn = document.getElementById("toggleBtn");
 const resetBtn = document.getElementById("resetBtn");
 const targetSlider = document.getElementById("targetSlider");
@@ -19,11 +25,21 @@ const targetVal = document.getElementById("targetVal");
 const offsetSlider = document.getElementById("offsetSlider");
 const offsetVal = document.getElementById("offsetVal");
 const errEl = document.getElementById("errMsg");
+
+// シンプルモード用DOM
+const gaugeBar = document.getElementById("gaugeBar");
+const targetMarker = document.getElementById("targetMarker");
+const simpleMaxEl = document.getElementById("simpleMaxDb");
+
+// フル機能モード用DOM
+const maxEl = document.getElementById("maxDb");
+const avgEl = document.getElementById("avgDb");
+const rangeEl = document.getElementById("rangeDb");
 const tabLive = document.getElementById("tabLive");
 const tabFull = document.getElementById("tabFull");
 const songTitleInput = document.getElementById("songTitleInput");
 
-// モジュール初期化　開いた直後の画面
+// モジュール初期化
 const meter = new AudioMeter();
 const graph = new VocalGraph(
   document.getElementById("waveCanvas"),
@@ -45,37 +61,118 @@ initBgmPlayer({
   }
 });
 
-// 測定状態
+let currentMode = "simple"; // "simple" | "full"
 let rafId = null;
 let maxDb = 0;
 let minSingDb = Infinity;
-let singSamples = [];
+let singSamples = new Array();
 let startTime = 0;
 let lastLogTime = 0;
 
+// 音域トラッキング用（誤検出防止のため同じ音程が3フレーム連続したときに確定）
+let minPitch = null;
+let maxPitch = null;
+let lastMidi = null;
+let sameMidiCount = 0;
+let latestNoteStr = "";
+
+function dbToPercent(db) {
+  return Math.min(100, Math.max(0, ((db - 35) / 60) * 100));
+}
+
+function updatePitchRangeDisplay() {
+  if (!minPitch || !maxPitch) {
+    pitchRangeEl.textContent = "-- 〜 --";
+    pitchSpanEl.textContent = "音域幅: --";
+    return;
+  }
+  pitchRangeEl.textContent = `${minPitch.noteName} 〜 ${maxPitch.noteName}`;
+  const semitones = maxPitch.midi - minPitch.midi;
+  const oct = Math.floor(semitones / 12);
+  const semi = semitones % 12;
+  pitchSpanEl.textContent = `音域幅: ${oct}オクターブ + ${semi}音`;
+}
+
+// モード切り替え処理
+function switchMode(mode) {
+  currentMode = mode;
+  if (mode === "simple") {
+    btnModeSimple.classList.add("active");
+    btnModeFull.classList.remove("active");
+    modeBadge.textContent = "シンプル測定";
+    simpleView.classList.remove("hidden");
+    fullViewTop.classList.add("hidden");
+    fullViewBottom.classList.add("hidden");
+  } else {
+    btnModeFull.classList.add("active");
+    btnModeSimple.classList.remove("active");
+    modeBadge.textContent = "伴奏・グラフ・CSV";
+    simpleView.classList.add("hidden");
+    fullViewTop.classList.remove("hidden");
+    fullViewBottom.classList.remove("hidden");
+    graph.resize();
+  }
+}
+
+btnModeSimple.addEventListener("click", () => switchMode("simple"));
+btnModeFull.addEventListener("click", () => switchMode("full"));
+
+// メイン測定ループ
 function updateLoop(now) {
-  const db = meter.getCurrentDb();
+  const { db, pitch } = meter.analyze();
   dbEl.textContent = db;
 
   const stage = AudioMeter.getVocalStage(db);
   stageEl.textContent = stage.text;
   stageEl.style.color = stage.color;
 
-  graph.pushLive(db);
+  // 音程・音域の更新
+  if (pitch) {
+    pitchNowEl.textContent = pitch.karaokeLabel;
+    pitchHzEl.textContent = `${pitch.freq} Hz`;
+    latestNoteStr = pitch.noteName;
 
-  if (now - lastLogTime >= 100) {
-    const elapsedSec = Number(((now - startTime) / 1000).toFixed(1));
-    graph.pushSessionPoint(elapsedSec, db);
-    lastLogTime = now;
+    if (pitch.midi === lastMidi) {
+      sameMidiCount++;
+      if (sameMidiCount >= 3) {
+        if (!minPitch || pitch.midi < minPitch.midi) minPitch = pitch;
+        if (!maxPitch || pitch.midi > maxPitch.midi) maxPitch = pitch;
+        updatePitchRangeDisplay();
+      }
+    } else {
+      lastMidi = pitch.midi;
+      sameMidiCount = 1;
+    }
+  } else {
+    pitchNowEl.textContent = "--";
+    pitchHzEl.textContent = "-- Hz";
+    latestNoteStr = "";
+    lastMidi = null;
+    sameMidiCount = 0;
   }
 
-  graph.draw();
+  // シンプルモードのゲージ更新
+  gaugeBar.style.width = dbToPercent(db) + "%";
+
+  // フル機能モード用のグラフ＆履歴データ更新
+  graph.pushLive(db);
+  if (now - lastLogTime >= 100) {
+    const elapsedSec = Number(((now - startTime) / 1000).toFixed(1));
+    graph.pushSessionPoint(elapsedSec, db, latestNoteStr);
+    lastLogTime = now;
+  }
+  if (currentMode === "full") {
+    graph.draw();
+  }
+
+  if (db > maxDb) {
+    maxDb = db;
+    simpleMaxEl.textContent = maxDb + " dB";
+  }
 
   if (db >= 50) {
-    if (db > maxDb) {
-      maxDb = db;
-      maxEl.textContent = maxDb + " dB";
-    }
+    if (db > maxDb) maxDb = db;
+    maxEl.textContent = maxDb + " dB";
     if (db < minSingDb) minSingDb = db;
 
     singSamples.push(db);
@@ -98,8 +195,11 @@ toggleBtn.addEventListener("click", async () => {
     await meter.stop();
     toggleBtn.textContent = "測定スタート";
     toggleBtn.classList.remove("active");
-    stageEl.textContent = "測定終了（「1曲全体グラフ」やCSVで確認できます）";
+    stageEl.textContent = "停止中";
     stageEl.style.color = "#94a3b8";
+    pitchNowEl.textContent = "--";
+    pitchHzEl.textContent = "-- Hz";
+    gaugeBar.style.width = "0%";
     return;
   }
 
@@ -121,16 +221,23 @@ toggleBtn.addEventListener("click", async () => {
 resetBtn.addEventListener("click", () => {
   maxDb = 0;
   minSingDb = Infinity;
-  singSamples = [];
+  singSamples = new Array();
+  minPitch = null;
+  maxPitch = null;
+  lastMidi = null;
+  sameMidiCount = 0;
   startTime = performance.now();
   lastLogTime = 0;
+
+  simpleMaxEl.textContent = "--";
   maxEl.textContent = "--";
   avgEl.textContent = "--";
   rangeEl.textContent = "--";
+  updatePitchRangeDisplay();
   graph.reset();
 });
 
-// グラフタブ切り替え
+// フル機能内グラフタブ切り替え
 tabLive.addEventListener("click", () => {
   tabLive.classList.add("active");
   tabFull.classList.remove("active");
@@ -145,9 +252,11 @@ tabFull.addEventListener("click", () => {
 
 // スライダー設定
 targetSlider.addEventListener("input", () => {
-  targetVal.textContent = targetSlider.value;
-  graph.setTargetDb(targetSlider.value);
-}); //inputにすることでヌルヌル動く
+  const val = Number(targetSlider.value);
+  targetVal.textContent = val;
+  targetMarker.style.left = dbToPercent(val) + "%";
+  graph.setTargetDb(val);
+});
 
 offsetSlider.addEventListener("input", () => {
   offsetVal.textContent = offsetSlider.value;
@@ -166,7 +275,9 @@ document.getElementById("saveHistoryBtn").addEventListener("click", () => {
     title: songTitleInput.value.trim(),
     max: maxDb,
     avg,
-    range
+    range,
+    minNote: minPitch ? minPitch.karaokeLabel : "--",
+    maxNote: maxPitch ? maxPitch.karaokeLabel : "--"
   });
 });
 

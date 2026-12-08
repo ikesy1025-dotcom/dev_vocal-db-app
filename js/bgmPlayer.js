@@ -1,5 +1,3 @@
-//伴奏・カラオケ再生
-
 export function initBgmPlayer({
   audioFileInput,
   bgmAudio,
@@ -13,7 +11,7 @@ export function initBgmPlayer({
   bgmAudio.volume = 0.7;
 
   audioFileInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files.item(0);
     if (!file) return;
 
     bgmAudio.src = URL.createObjectURL(file);

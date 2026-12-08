@@ -1,105 +1,149 @@
-/*デザイン・レイアウト*/
-
 :root {
   --bg: #090d16;
   --card: #131b2e;
   --panel: #0b101d;
   --text: #f8fafc;
   --sub: #94a3b8;
-} /*<html>用の変数宣言*/
-* { box-sizing: border-box; } /*HTML内のあらゆるタグをまとめてborder-boxのサイズにする*/
+}
+* { box-sizing: border-box; }
 body {
   margin: 0; padding: 14px;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   background: var(--bg); color: var(--text);
   display: flex; flex-direction: column; align-items: center; min-height: 100vh;
-}/*ブラウザの初期の余白を消す。表示する文字をiOSの初期フォントにする。縦一列の中央に要素を表示。画面ぴったりに要素の伸縮を設定*/
+}
+.hidden { display: none !important; }
+
 .card {
   width: 100%; max-width: 500px; background: var(--card);
   border-radius: 24px; padding: 20px 16px;
   box-shadow: 0 12px 32px rgba(0,0,0,0.45);
   border: 1px solid rgba(255,255,255,0.06);
   margin-bottom: 24px;
-} /*背景のカラーや線の設定、最下部の余白線*/
+}
 .header {
   display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 8px;
-} /*子要素（.title と .badge）を左右の端にぴったり振り分け、上下の中心線を揃える*/
-.title { font-size: 0.9rem; font-weight: 700; color: var(--sub); letter-spacing: 0.04em; } /*タイトルの文字設定*/
+  margin-bottom: 10px;
+}
+.title { font-size: 0.9rem; font-weight: 700; color: var(--sub); letter-spacing: 0.04em; }
 .badge {
   font-size: 0.72rem; padding: 4px 10px; border-radius: 999px;
   background: rgba(139, 92, 246, 0.2); color: #c4b5fd; font-weight: bold;
-}/*伴奏、グラフの文字、背景の設定、太字*/
+}
 
-/* メイン数値 */
-.meter-main { text-align: center; margin: 4px 0 10px; } /*db等のメーター枠の文字位置、余白設定　*/
-.db-row { display: flex; justify-content: center; align-items: baseline; gap: 6px; }/*db値の位置設定　数値と単位をブロックの中央に*/
+.mode-switcher {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  background: var(--panel); padding: 5px; border-radius: 14px;
+  margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.06);
+}
+.mode-btn {
+  padding: 9px 6px; font-size: 0.8rem; border-radius: 10px;
+  background: transparent; color: var(--sub); font-weight: 700; cursor: pointer;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+}
+
+.meter-main { text-align: center; margin: 6px 0 14px; }
+.db-row { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
 .db-num {
-  font-size: 4.4rem; font-weight: 800; line-height: 1;
+  font-size: 4.6rem; font-weight: 800; line-height: 1;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(135deg, #38bdf8, #c084fc, #f472b6);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}/*dbの数値の方の文字設定色はグラデーション*/
-.db-unit { font-size: 1.25rem; color: var(--sub); font-weight: bold; } /*db文字の設定*/
+}
+.db-unit { font-size: 1.3rem; color: var(--sub); font-weight: bold; }
 .vocal-stage {
   margin-top: 6px; font-size: 0.98rem; font-weight: 700;
   height: 1.5em; color: #38bdf8;
 }
 
-/* グラフ切り替えタブ */
-.graph-tabs { display: flex; gap: 6px; margin-bottom: 6px; } /*gapは要素と予想の間の余白*/
+.pitch-panel {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-top: 12px;
+}
+.pitch-box {
+  background: var(--panel); padding: 10px 8px; border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  display: flex; flex-direction: column; align-items: center;
+}
+.pitch-label { font-size: 0.68rem; color: var(--sub); }
+.pitch-now { font-size: 1.15rem; color: #38bdf8; margin: 3px 0 1px; }
+.pitch-range { font-size: 0.98rem; color: #c084fc; margin: 4px 0 2px; }
+.pitch-hz { font-size: 0.7rem; color: #64748b; font-variant-numeric: tabular-nums; }
+
+.gauge-area { margin-bottom: 16px; }
+.gauge-wrap {
+  position: relative; width: 100%; height: 28px;
+  background: var(--panel); border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.gauge-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
+  transition: width 0.05s linear;
+}
+.target-marker {
+  position: absolute; top: 0; bottom: 0; width: 3px;
+  background: #ffffff; box-shadow: 0 0 8px rgba(255,255,255,0.9);
+  left: 71.6%;
+}
+.gauge-scale {
+  display: flex; justify-content: space-between;
+  font-size: 0.72rem; color: var(--sub); margin-top: 6px; padding: 0 2px;
+}
+.peak-box {
+  background: var(--panel); border-radius: 14px; padding: 13px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 14px; font-size: 0.88rem; color: var(--sub);
+}
+.peak-box strong { font-size: 1.25rem; color: #f8fafc; }
+
+.graph-tabs { display: flex; gap: 6px; margin-bottom: 6px; }
 .tab-btn {
   flex: 1; padding: 7px; font-size: 0.75rem; border-radius: 8px;
   background: #1e293b; color: #94a3b8; border: none; font-weight: bold; cursor: pointer;
 }
-.tab-btn.active { background: #6366f1; color: white; } /*ボタンを押した時の色設定*/
+.tab-btn.active { background: #6366f1; color: white; }
 
-/* グラフ領域 */
 .graph-wrap {
   position: relative; width: 100%; height: 140px;
   background: var(--panel); border-radius: 16px; overflow: hidden;
   border: 1px solid rgba(255,255,255,0.08); margin-bottom: 12px;
-} /*position: relativeで配置の原点にし、canvasを包み込む*/
-canvas { width: 100%; height: 100%; display: block; } /*display: block;で余白を消す*/
+}
+canvas { width: 100%; height: 100%; display: block; }
 .graph-label {
   position: absolute; top: 8px; left: 10px;
   font-size: 0.68rem; color: var(--sub); pointer-events: none;
-}/*position: relative;の上に重ねて配置。pointer-events: noneでgraph-labelはタップできないようにしてcanvasを触れられるように。*/
+}
 
-/* スタッツ */
 .stats {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   margin-bottom: 12px;
-}/*最大声量、歌唱幅等のブロック作成、グリッド型*/
+}
 .stat-box {
   background: var(--panel); padding: 9px 6px; border-radius: 12px; text-align: center;
 }
 .stat-label { font-size: 0.7rem; color: var(--sub); }
 .stat-val { font-size: 1.1rem; font-weight: 800; margin-top: 2px; color: #f1f5f9; }
 
-/* メインボタン */
 .controls { display: flex; gap: 8px; margin-bottom: 14px; }
 button {
-  border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease; }/*全ボタン共通の土台　大きさや透明度の変化時の変化時間も設定*/
-@media (hover: hover) {
-  button:hover {
-    transform: scale(1.03);
-    filter: brightness(1.12); /* 全体を12%明るくする */
-    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.12); /* ほのかに白く光る影 */
-  }
+  border: none; border-radius: 12px; font-weight: 700; cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s;
 }
-button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込んだ瞬間に少し沈む演出 */}
+button:active { transform: scale(0.98); }
 .btn-primary {
-  flex: 2; padding: 14px; font-size: 1rem; color: white;
+  flex: 2; padding: 15px; font-size: 1.02rem; color: white;
   background: linear-gradient(135deg, #6366f1, #ec4899);
 }
 .btn-primary.active { background: #ef4444; }
 .btn-reset {
-  flex: 1; padding: 14px; font-size: 0.85rem;
+  flex: 1; padding: 15px; font-size: 0.85rem;
   background: #1e293b; color: #cbd5e1;
 }
 
-/* 伴奏プレイヤー */
 .player-box {
   background: var(--panel); border-radius: 16px; padding: 14px;
   margin-bottom: 12px; border: 1px solid rgba(56, 189, 248, 0.25);
@@ -113,11 +157,11 @@ button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込�
   font-size: 0.74rem; background: #1e293b; color: #e2e8f0;
   padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: bold;
 }
-#audioFile { display: none; } /*標準のファイル選択ボタンを消す*/
+#audioFile { display: none; }
 .track-name {
   font-size: 0.78rem; color: #cbd5e1; margin-bottom: 8px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}/*ファイル名を一行で表示。枠外は...にする*/
+}
 .player-controls {
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
 }
@@ -125,15 +169,21 @@ button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込�
   padding: 8px 14px; border-radius: 10px; font-size: 0.82rem;
   background: #0284c7; color: white; min-width: 78px;
 }
-.btn-play:disabled { background: #334155; color: #64748b; cursor: not-allowed; } /*cursor: not-allowed;でカーソル表示を変化*/
-.time-text { font-size: 0.74rem; color: var(--sub); font-variant-numeric: tabular-nums; }/*再生時間の数値によってブレがないように設定*/
-.seek-bar { flex: 1; accent-color: #38bdf8; }/*シークバーの色の設定*/
+.btn-play:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+.time-text { font-size: 0.74rem; color: var(--sub); font-variant-numeric: tabular-nums; }
+.seek-bar { flex: 1; accent-color: #38bdf8; }
 .vol-row {
   display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--sub);
 }
-.vol-row input { flex: 1; accent-color: #38bdf8; } /*vol-row内のinputタグの色設定*/
+.vol-row input { flex: 1; accent-color: #38bdf8; }
+.player-note {
+  margin-top: 10px; padding: 9px 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border-left: 3px solid #38bdf8;
+  border-radius: 6px; font-size: 0.72rem; line-height: 1.5; color: #cbd5e1;
+}
+.player-note strong { color: #38bdf8; }
 
-/* 履歴・CSVセクション */
 .history-box {
   background: var(--panel); border-radius: 16px; padding: 14px;
   margin-bottom: 12px; border: 1px solid rgba(168, 85, 247, 0.25);
@@ -151,26 +201,25 @@ button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込�
 .btn-save { padding: 8px 14px; background: #8b5cf6; color: white; font-size: 0.8rem; }
 .csv-actions {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
-}/*分割しても綺麗に別れる設定*/
+}
 .btn-csv {
   padding: 9px 6px; font-size: 0.74rem; background: #1e293b; color: #e2e8f0;
   border: 1px solid #334155;
 }
 .history-list {
   max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
-} /*最大170px。それ以上は中でスクロール*/
+}
 .history-item {
   background: #131b2e; padding: 9px 10px; border-radius: 10px;
   display: flex; justify-content: space-between; align-items: center;
   font-size: 0.76rem;
 }
-.h-meta { color: var(--sub); font-size: 0.68rem; margin-top: 2px; }/*jsファイルで使われてるよ*/
-.h-scores { font-weight: bold; color: #38bdf8; text-align: right; } /*jsファイルで使われてるよ*/
+.h-meta { color: var(--sub); font-size: 0.68rem; margin-top: 2px; }
+.h-scores { font-weight: bold; color: #38bdf8; text-align: right; }
 .btn-del {
   background: transparent; color: #64748b; font-size: 0.9rem; padding: 4px 6px; margin-left: 6px;
-} /*jsファイルで使われてるよ*/
+}
 
-/* 設定スライダー */
 .settings {
   background: var(--panel); border-radius: 14px; padding: 12px 14px;
   font-size: 0.78rem; color: var(--sub);
@@ -179,5 +228,5 @@ button:active { transform: scale(0.98);  filter: brightness(0.95); /* 押し込�
 .setting-row { display: flex; flex-direction: column; gap: 4px; }
 .setting-head { display: flex; justify-content: space-between; }
 .setting-head strong { color: #e2e8f0; }
-input[type="range"] { width: 100%; accent-color: #a855f7; } /*range部分の設定*/
+input[type="range"] { width: 100%; accent-color: #a855f7; }
 .error { color: #f87171; font-size: 0.78rem; margin-top: 8px; text-align: center; }

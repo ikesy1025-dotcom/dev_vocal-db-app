@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<body style="background:#111;color:#fff;text-align:center;padding:40px;font-family:sans-serif;">
+  <p style="color:#94a3b8;font-size:0.9rem;">下のボタンを押すか、画像を右クリックして「icon.png」として保存してください</p>
+  <img id="previewImg" width="256" height="256" style="border-radius:55px;box-shadow:0 10px 30px rgba(0,0,0,0.5);display:block;margin:20px auto;" />
+  <canvas id="c" width="512" height="512" style="display:none;"></canvas>
+  <button id="dl" style="padding:14px 28px;font-size:1.1rem;cursor:pointer;border:none;border-radius:12px;background:#8b5cf6;color:white;font-weight:bold;">icon.png をダウンロード</button>
+
+  <script>
+    const c = document.getElementById("c");
+    const ctx = c.getContext("2d");
+
+    const bg = ctx.createLinearGradient(0, 0, 512, 512);
+    bg.addColorStop(0, "#0f172a");
+    bg.addColorStop(1, "#1e1b4b");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const ring = ctx.createLinearGradient(60, 60, 452, 452);
+    ring.addColorStop(0, "#38bdf8");
+    ring.addColorStop(0.5, "#a855f7");
+    ring.addColorStop(1, "#ec4899");
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(256, 256, 195, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const bars = new Array(50, 110, 170, 130, 180, 95, 50);
+    bars.forEach((h, i) => {
+      const x = 148 + i * 36;
+      const y = 225 - h / 2;
+      const w = 20;
+      const r = 10;
+      ctx.fillStyle = ring;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x - w / 2, y, w, h, r);
+      } else {
+        ctx.rect(x - w / 2, y, w, h);
+      }
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 56px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("dB", 256, 385);
+
+    const dataUrl = c.toDataURL("image/png");
+    document.getElementById("previewImg").src = dataUrl;
+
+    document.getElementById("dl").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "icon.png";
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+  </script>
+</body>
+</html>
